@@ -74,6 +74,11 @@ The game rules run on the server. The browser runs the same movement code so you
 | `party/index.ts` | Game server. Passes messages between players and the rules |
 | `party/matchmaker.ts` | Sends new players to the busiest room with a free seat |
 | `src/store/index.ts` | Client state + PartySocket connection |
-| `src/client/` | The 3D view: controls, smooth movement, placeholder models |
-| `src/ui/Hud.tsx` | Placeholder HUD |
+| `src/client/GameView.ts` | The 3D view. Draws each frame and plays effects for what happened |
+| `src/client/city.ts`, `sky.ts`, `actors.ts`, `weapon.ts`, `effects.ts` | The city, the sky and light, players and Slopzilla, the held gun, shot and slop effects |
+| `src/client/palette.ts` | Colours and the time of day for each round |
+| `src/client/textures.ts` | Every texture, painted in code. No image files |
+| `src/index.css` | HUD colours, fonts and shared text styles |
+| `src/ui/Hud.tsx` | Lays out the HUD and picks the screen for each phase |
+| `src/ui/hud/` | HUD parts: compass, evac markers, vitals, pack and ammo, standings, full screens |
 | `src/ui/mobile/` | Touch stick and buttons |

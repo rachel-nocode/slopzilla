@@ -7,7 +7,14 @@ import {
   type ServerMessage,
 } from '../multiplayer/contracts'
 import { CONFIG } from '../sim/config'
-import type { Crate, GameEvent, InputCmd, PlayerState, Snapshot } from '../sim/types'
+import type {
+  Crate,
+  CrateKind,
+  GameEvent,
+  InputCmd,
+  PlayerState,
+  Snapshot,
+} from '../sim/types'
 import type { Toast } from '../types'
 import { generateId } from '../utils/formatters'
 import { loadPlayerName } from '../utils/playerIdentity'
@@ -18,6 +25,13 @@ type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export interface GameFrame extends Snapshot {
   crates: Crate[]
   destroyed: number[]
+}
+
+/** The last thing the player picked up, for the "+10" that floats off the pack. */
+export interface Pickup {
+  at: number
+  kind: CrateKind
+  value: number
 }
 
 interface GameStore {
@@ -31,6 +45,7 @@ interface GameStore {
   hitAt: number
   hitWasHead: boolean
   hurtAt: number
+  pickup: Pickup | null
   /** True while the mouse is captured for looking around. */
   pointerLocked: boolean
   error: string | null
@@ -150,6 +165,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   hitAt: 0,
   hitWasHead: false,
   hurtAt: 0,
+  pickup: null,
   pointerLocked: false,
   error: null,
 
@@ -230,6 +246,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
         (item) =>
           item.type === 'shot' && item.by === selfId && item.hit !== 'none' && item.hit !== 'world',
       )
+      const collected = frame.events.findLast(
+        (item) => item.type === 'pickup' && item.by === selfId,
+      )
       let toasts = get().toasts
       for (const item of frame.events) {
         const toast = describeEvent(item, frame, selfId)
@@ -244,6 +263,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
         hitAt: landed ? Date.now() : current.hitAt,
         hitWasHead: landed?.type === 'shot' ? landed.hit === 'head' : current.hitWasHead,
         hurtAt: self && before && self.hp < before.hp ? Date.now() : current.hurtAt,
+        pickup:
+          collected?.type === 'pickup'
+            ? { at: Date.now(), kind: collected.kind, value: collected.value }
+            : current.pickup,
       }))
     })
 

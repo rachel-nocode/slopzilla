@@ -5,6 +5,8 @@
     "": {
       "name": "twbb-temp",
       "dependencies": {
+        "@fontsource-variable/big-shoulders-display": "^5.3.1",
+        "@fontsource-variable/martian-mono": "^5.3.1",
         "partykit": "^0.0.115",
         "partysocket": "^1.1.16",
         "react": "^19.2.4",
@@ -161,6 +163,10 @@
     "@eslint/plugin-kit": ["@eslint/plugin-kit@0.4.1", "", { "dependencies": { "@eslint/core": "^0.17.0", "levn": "^0.4.1" } }, "sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA=="],
 
     "@fastify/busboy": ["@fastify/busboy@2.1.1", "", {}, "sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA=="],
+
+    "@fontsource-variable/big-shoulders-display": ["@fontsource-variable/big-shoulders-display@5.3.1", "", {}, "sha512-XtLy5T4cj9C2Z3pzWwUjb4NreRSYWZK/hN//MugVZn+8AYAMJUL+4JrBCX1GJ3nomv0lr8oMl8hJVM4RGLdwYA=="],
+
+    "@fontsource-variable/martian-mono": ["@fontsource-variable/martian-mono@5.3.1", "", {}, "sha512-9SNMM0/LeboU5IAey0nbKeiM6jkdEsC3vFb9SURbWggcotSB26lvtLIPDKS8V5a43epWabJZalZCUVhjvYsaqA=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.1", "", {}, "sha512-5DyQ4+1JEUzejeK1JGICcideyfUbGixgS9jNgex5nqkW+cY7WZhxBigmieN5Qnw9ZosSNVC9KQKyb+GUaGyKUA=="],
 

@@ -30,7 +30,7 @@ export default function App() {
   }
 
   return (
-    <div className="mobile-game-shell relative h-full w-full overflow-hidden">
+    <div className="game-shell relative h-full w-full overflow-hidden">
       <GameCanvas />
       <Hud />
       <MobileControls />
@@ -39,11 +39,9 @@ export default function App() {
       {!nameReady ? <NameGate onComplete={handleNameComplete} /> : null}
 
       {nameReady && connectionStatus === 'connecting' ? (
-        <div className="pointer-events-none absolute inset-x-0 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] z-50 flex justify-center px-4 md:top-24">
-          <p className="rounded-full border border-white/10 bg-black/75 px-4 py-2 text-center text-sm text-white/80 backdrop-blur-md">
-            Finding an open city…
-          </p>
-        </div>
+        <p className="hud label pointer-events-none absolute inset-x-0 bottom-8 z-50 text-center">
+          Finding an open city…
+        </p>
       ) : null}
     </div>
   )

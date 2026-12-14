@@ -78,8 +78,8 @@ export default function VirtualJoystick({ disabled = false }: VirtualJoystickPro
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
-      className={`relative touch-none select-none rounded-full border-2 border-white/15 bg-black/25 shadow-[inset_0_0_24px_rgba(255,255,255,0.04)] backdrop-blur-sm ${
-        disabled ? 'opacity-35' : 'opacity-90'
+      className={`relative touch-none select-none rounded-full border-2 border-bone/40 bg-ink/30 ${
+        disabled ? 'opacity-35' : ''
       }`}
       style={{
         width: BASE_SIZE,
@@ -87,9 +87,8 @@ export default function VirtualJoystick({ disabled = false }: VirtualJoystickPro
         WebkitTapHighlightColor: 'transparent',
       }}
     >
-      <span className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-white/10" />
       <span
-        className="pointer-events-none absolute rounded-full border-2 border-cyan-200/50 bg-cyan-400/25 shadow-[0_0_18px_rgba(34,211,238,0.35)]"
+        className="pointer-events-none absolute rounded-full bg-bone/85 shadow-[0_1px_6px_rgb(0_0_0/0.4)]"
         style={{
           width: KNOB_SIZE,
           height: KNOB_SIZE,

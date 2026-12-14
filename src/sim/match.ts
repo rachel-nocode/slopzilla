@@ -37,6 +37,7 @@ import type {
   Snapshot,
   Tone,
 } from './types'
+import { isLivePhase } from './types'
 import {
   buildingAt,
   generateWorld,
@@ -55,15 +56,16 @@ const L = CONFIG.loot
 const E = CONFIG.evac
 const S = CONFIG.slopzilla
 
+/** Jacket colours. None of them green: that one belongs to Slopzilla. */
 const PLAYER_COLORS = [
-  '#00ffff',
-  '#ff44aa',
-  '#66ff66',
-  '#ffaa00',
-  '#7c83ff',
-  '#ff6b6b',
-  '#4dd0e1',
-  '#ffd166',
+  '#f2553d',
+  '#f6a21a',
+  '#3fb6a8',
+  '#3b8fe0',
+  '#f4d73b',
+  '#8a6ff0',
+  '#e868a2',
+  '#f3efe6',
 ]
 
 const BOT_ID_PREFIX = 'bot-'
@@ -385,16 +387,12 @@ export class Match implements Sim {
     }
 
     this.tickBodies(now, dt)
-    if (this.isLive()) this.tickLive(now, dt)
+    if (isLivePhase(this.phase)) this.tickLive(now, dt)
 
     if (this.phaseEndsAt != null && now >= this.phaseEndsAt) {
       this.advancePhase(now)
     }
     this.dropEmptyTour(now)
-  }
-
-  private isLive() {
-    return this.phase === 'scavenge' || this.phase === 'rampage'
   }
 
   private tickLobby(now: number) {
@@ -417,7 +415,7 @@ export class Match implements Sim {
 
   /** Moves everyone: bots think, quiet humans drift to a stop. */
   private tickBodies(now: number, dt: number) {
-    const live = this.isLive()
+    const live = isLivePhase(this.phase)
     for (const player of this.playersById.values()) {
       if (player.brain) {
         const cmd = live
@@ -653,7 +651,7 @@ export class Match implements Sim {
 
   private applyInput(player: Player, cmd: InputCmd, dt: number, now: number) {
     if (!player.alive || player.escaped || dt <= 0) return
-    const live = this.isLive()
+    const live = isLivePhase(this.phase)
     stepBody(player, cmd, dt, this.world, this.isDestroyed, !live)
     if (live && cmd.fire) this.tryFire(player, now)
   }

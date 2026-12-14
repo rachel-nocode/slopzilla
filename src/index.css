@@ -1,305 +1,168 @@
 @import "tailwindcss";
+@import "@fontsource-variable/big-shoulders-display";
+@import "@fontsource-variable/martian-mono/wdth";
+
+/*
+ * Slopzilla's look: a quiet evacuation notice laid over a bright, sun-baked
+ * city. Bone-white type, one amber accent, and slop green for the monster.
+ * The 3D view uses the same colours (see src/client/palette.ts).
+ */
+/* A screen too short for the full layout, such as a phone held sideways. */
+@custom-variant short (@media (max-height: 520px));
 
 @theme {
-  /* Legacy neon (kept for backward-compat; prefer market-* semantics below) */
-  --color-neon-cyan: #00ffff;
-  --color-neon-green: #00ff88;
-  --color-neon-magenta: #ff00ff;
-  --color-neon-orange: #ff6600;
-  --color-neon-red: #ff3333;
+  --color-bone: #f4efe4;
+  --color-dust: #cfc6b4;
+  --color-ink: #121418;
+  --color-amber: #ffb238;
+  --color-slop: #a8f03a;
+  --color-evac: #4fe3a6;
+  --color-danger: #ff5a48;
+  --color-breath: #a9d6ff;
 
-  /* Surfaces */
-  --color-dark-bg: #06070f;
-  --color-dark-panel: #0d0f1a;
-  --color-dark-card: #121524;
-  --color-dark-border: #1d2133;
+  --font-display: "Big Shoulders Display Variable", "Arial Narrow", sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, "SF Mono", monospace;
 
-  /* Kalshi-style market semantics — use these going forward */
-  --color-market-up: #00d68a;     /* yes / up / winning */
-  --color-market-down: #ff4757;   /* no / down / losing */
-  --color-market-you: #3de9ff;    /* user highlight */
-  --color-market-warn: #ffb020;   /* locked / warning */
-  --color-market-leader: #ffd666; /* subtle gold for #1 */
-
-  /* Text scale */
-  --color-text-primary: #f5f7fb;
-  --color-text-secondary: #a8adc0;
-  --color-text-tertiary: #5a5f73;
-
-  /* Panels (translucent) */
-  --color-panel-bg: rgba(13, 15, 26, 0.72);
-  --color-panel-border: rgba(255, 255, 255, 0.06);
-  --color-panel-hairline: rgba(255, 255, 255, 0.04);
-
-  --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", monospace;
-  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --animate-flash: flash 0.45s ease-out forwards;
+  --animate-rise: rise 1.2s ease-out forwards;
+  --animate-enter: enter 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-throb: throb 1.1s ease-in-out infinite;
+  --animate-linger: linger 9s ease-in forwards;
 }
 
-html, body, #root {
+html,
+body,
+#root {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--color-dark-bg);
-  font-family: var(--font-display);
-  color: var(--color-text-primary);
+  background: var(--color-ink);
+  color: var(--color-bone);
+  font-family: var(--font-mono);
+  font-stretch: 80%;
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "ss01", "cv11";
   touch-action: manipulation;
   overscroll-behavior: none;
 }
 
-.font-mono, .tabular-nums {
-  font-family: var(--font-mono);
-}
-
-/* Reusable Kalshi-ish panel chrome: translucent, hairline border, blurred backdrop */
-.panel {
-  background: var(--color-panel-bg);
-  border: 1px solid var(--color-panel-border);
-  backdrop-filter: blur(14px) saturate(1.1);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
-}
-
-.panel-hairline {
-  border: 1px solid var(--color-panel-hairline);
-}
-
-/* Subtle live pulse for "● LIVE" dot */
-@keyframes live-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(0.85); }
-}
-
-/* Mobile game shell: keep controls above the phone's home bar */
-.mobile-game-shell {
+/* Keeps the touch controls above the phone's home bar. */
+.game-shell {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Placeholder HUD feedback: a brief flash that fades out. */
-@keyframes hud-flash {
+@layer components {
+  /* HUD text sits straight on the 3D view, so it carries its own shadow. */
+  .hud {
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 0.75),
+      0 0 10px rgb(0 0 0 / 0.45);
+  }
+
+  /* Small capital labels. */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* Big condensed numbers and headings. */
+  .figure {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.9;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  /* Headline sizes that shrink to fit a small or short screen. */
+  .title-xl {
+    font-size: clamp(3.25rem, min(16vw, 20vh), 8rem);
+  }
+
+  .title-lg {
+    font-size: clamp(2.25rem, min(11vw, 13vh), 4.5rem);
+  }
+
+  /* A strip of warning tape: the same stripes as the barriers around town. */
+  .tape {
+    height: 0.375rem;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--color-amber) 0 0.5rem,
+      var(--color-ink) 0.5rem 1rem
+    );
+  }
+
+  /* Darkens one side of the screen so text over the city stays readable. */
+  .scrim-left {
+    background: linear-gradient(90deg, rgb(12 14 18 / 0.86) 0%, rgb(12 14 18 / 0.6) 38%, transparent 72%);
+  }
+
+  /* A faint shade behind the compass and clock, for when the sky is bright. */
+  .scrim-top {
+    background: linear-gradient(180deg, rgb(12 14 18 / 0.42) 0%, rgb(12 14 18 / 0.16) 55%, transparent 100%);
+  }
+
+  .scrim-center {
+    background: radial-gradient(ellipse at center, rgb(12 14 18 / 0.84) 0%, rgb(12 14 18 / 0.58) 55%, transparent 100%);
+  }
+
+  /* A soft dark patch behind a line or two of text. */
+  .scrim-spot {
+    background: radial-gradient(closest-side, rgb(12 14 18 / 0.62), transparent);
+  }
+
+  /* Colour that creeps in from the edges of the view. */
+  .edge-hurt {
+    background: radial-gradient(ellipse at center, transparent 52%, rgb(255 70 48 / 0.6) 100%);
+  }
+
+  .edge-slime {
+    background: radial-gradient(ellipse at center, transparent 60%, rgb(150 235 45 / 0.38) 100%);
+  }
+}
+
+@keyframes flash {
   from { opacity: 1; }
   to { opacity: 0; }
 }
 
-.hud-flash {
-  animation: hud-flash 0.4s ease-out forwards;
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(0.4rem); }
+  15% { opacity: 1; transform: translateY(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-1.4rem); }
 }
 
-.live-dot {
-  animation: live-pulse 1.6s ease-in-out infinite;
+@keyframes enter {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* News ticker animation */
-@keyframes ticker-scroll {
-  0% { transform: translateX(100%); }
-  100% { transform: translateX(-100%); }
+@keyframes linger {
+  0%, 88% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
-.ticker-text {
-  animation: ticker-scroll 300s linear infinite;
-}
-
-/* Pulsing server farm */
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 8px var(--color-neon-cyan), 0 0 16px rgba(0, 255, 255, 0.3); }
-  50% { box-shadow: 0 0 16px var(--color-neon-cyan), 0 0 32px rgba(0, 255, 255, 0.5); }
-}
-
-.farm-marker {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-/* Rival farm pulse */
-@keyframes pulse-rival {
-  0%, 100% { box-shadow: 0 0 8px var(--color-neon-magenta), 0 0 16px rgba(255, 0, 255, 0.3); }
-  50% { box-shadow: 0 0 16px var(--color-neon-magenta), 0 0 32px rgba(255, 0, 255, 0.5); }
-}
-
-.rival-marker {
-  animation: pulse-rival 2s ease-in-out infinite;
-}
-
-/* Toast slide in */
-@keyframes slide-in-right {
-  0% { transform: translateX(100%); opacity: 0; }
-  100% { transform: translateX(0); opacity: 1; }
-}
-
-@keyframes slide-out-right {
-  0% { transform: translateX(0); opacity: 1; }
-  100% { transform: translateX(100%); opacity: 0; }
-}
-
-.toast-enter {
-  animation: slide-in-right 0.3s ease-out;
-}
-
-.toast-exit {
-  animation: slide-out-right 0.3s ease-in;
-}
-
-/* Modal backdrop */
-@keyframes fade-in {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-.modal-backdrop {
-  animation: fade-in 0.2s ease-out;
-}
-
-@keyframes start-aura-drift {
-  0%, 100% { transform: scale(1) translate3d(0, 0, 0); opacity: 0.55; }
-  50% { transform: scale(1.08) translate3d(0, -2%, 0); opacity: 0.78; }
-}
-
-.start-screen-shade {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 50% 42%, rgba(0, 255, 255, 0.12), transparent 25%),
-    radial-gradient(circle at 62% 62%, rgba(255, 0, 255, 0.08), transparent 22%),
-    linear-gradient(180deg, rgba(5, 6, 18, 0.18), rgba(5, 6, 18, 0.78));
-  backdrop-filter: blur(1px);
-}
-
-.start-screen-aura {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(66vw, 42rem);
-  aspect-ratio: 1;
-  border-radius: 999px;
-  background:
-    radial-gradient(circle, rgba(83, 214, 255, 0.22) 0%, rgba(83, 214, 255, 0.08) 42%, transparent 70%);
-  filter: blur(18px);
-  transform: translate(-50%, -50%);
-  animation: start-aura-drift 9s ease-in-out infinite;
-}
-
-.start-screen-stage {
-  width: min(100%, 42rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.start-screen-copy {
-  position: relative;
-  width: min(100%, 38rem);
-  padding: 1rem 1.25rem 0;
-}
-
-.start-screen-copy::before {
-  content: "";
-  position: absolute;
-  inset: -2rem -2rem -1rem;
-  border-radius: 2.75rem;
-  background:
-    radial-gradient(circle at 50% 34%, rgba(11, 13, 34, 0.86) 0%, rgba(11, 13, 34, 0.54) 45%, rgba(11, 13, 34, 0.14) 72%, transparent 84%);
-  filter: blur(12px);
-  z-index: -1;
-}
-
-.start-screen-kicker {
-  display: inline-flex;
-  margin-bottom: 0.9rem;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.start-screen-rule {
-  width: 7rem;
-  height: 1px;
-  margin: 0 auto 1.25rem;
-  background: linear-gradient(90deg, rgba(0, 255, 255, 0), rgba(0, 255, 255, 0.95), rgba(255, 0, 255, 0.95), rgba(255, 0, 255, 0));
-}
-
-.start-screen-action-bar {
-  width: min(100%, 34rem);
-  display: grid;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  border-radius: 1.5rem;
-  background: linear-gradient(180deg, rgba(18, 20, 48, 0.9), rgba(14, 15, 38, 0.72));
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 18px 48px rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(20px);
-}
-
-.start-screen-input {
-  width: 100%;
-  height: 3.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 1rem;
-  background: rgba(24, 26, 62, 0.9);
-  padding: 0 1rem;
-  font-size: 1rem;
-  color: #f4f7ff;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.start-screen-input::placeholder {
-  color: rgba(220, 228, 255, 0.48);
-}
-
-.start-screen-input:focus {
-  border-color: rgba(0, 255, 255, 0.8);
-  box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.12);
-}
-
-.start-screen-button {
-  width: 100%;
-  height: 3.5rem;
-  border: 0;
-  border-radius: 1rem;
-  background: linear-gradient(90deg, #3de9ff 0%, #7ff2ff 48%, #ff32e9 100%);
-  color: #090b1d;
-  font-size: 1rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: transform 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
-  box-shadow: 0 14px 30px rgba(0, 255, 255, 0.15);
-}
-
-.start-screen-button:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.03);
-}
-
-.start-screen-button:disabled {
-  cursor: wait;
-  opacity: 0.72;
-  transform: none;
-}
-
-.start-screen-title {
-  text-shadow:
-    0 0 24px rgba(0, 255, 255, 0.16),
-    0 0 34px rgba(255, 0, 255, 0.12);
-}
-
-@media (min-width: 640px) {
-  .start-screen-action-bar {
-    grid-template-columns: minmax(0, 1fr) 10.5rem;
-  }
+@keyframes throb {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.8; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticker-text,
-  .farm-marker,
-  .rival-marker,
-  .toast-enter,
-  .toast-exit,
-  .modal-backdrop,
-  .start-screen-aura {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  /* A hint that fades after a while should stay put instead. */
+  .animate-linger {
     animation: none !important;
   }
 }

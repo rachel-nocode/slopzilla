@@ -8,6 +8,11 @@ export type Phase =
   | 'results'
   | 'tour-end'
 
+/** True while a round is being played, not before or between rounds. */
+export function isLivePhase(phase: Phase): boolean {
+  return phase === 'scavenge' || phase === 'rampage'
+}
+
 /** One slice of a player's controls. */
 export interface InputCmd extends MoveInput {
   /** Counts up by one per command, so the server can say which it has applied. */

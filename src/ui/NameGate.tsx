@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import {
-  loadPlayerName,
-  savePlayerName,
-} from '../utils/playerIdentity'
+import { loadPlayerName, savePlayerName } from '../utils/playerIdentity'
+import { Enter, Wordmark } from './hud/parts'
 
 type NameGateProps = {
   onComplete: (name: string) => void
 }
 
+/** The title screen. It asks for a name, with the city turning behind it. */
 export default function NameGate({ onComplete }: NameGateProps) {
   const [name, setName] = useState(() => loadPlayerName())
   const [error, setError] = useState<string | null>(null)
@@ -16,7 +15,7 @@ export default function NameGate({ onComplete }: NameGateProps) {
     event.preventDefault()
     const trimmed = name.trim().slice(0, 20)
     if (trimmed.length < 2) {
-      setError('Pick a name with at least 2 characters.')
+      setError('Use at least 2 letters.')
       return
     }
     savePlayerName(trimmed)
@@ -24,46 +23,51 @@ export default function NameGate({ onComplete }: NameGateProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center">
-      <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-[#0a0b12]/95 p-5 shadow-[0_0_40px_rgba(255,71,87,0.15)] backdrop-blur-md sm:p-6">
-        <p className="text-center text-4xl">🦖</p>
-        <h2 className="mt-3 text-center text-xl font-semibold text-white">
-          Who&apos;s running?
-        </h2>
-        <p className="mt-1 text-center text-sm text-white/65">
-          Pick a name before Slopzilla wakes up. Other players see it above your head.
-        </p>
+    <div className="hud scrim-left fixed inset-0 z-[100] flex flex-col justify-center px-6 pb-[env(safe-area-inset-bottom)] sm:px-14">
+      <form className="max-w-md" onSubmit={handleSubmit}>
+        <Enter>
+          <p className="label text-amber">Evacuation notice</p>
+        </Enter>
+        <Enter step={1} className="mt-3">
+          <Wordmark />
+          <div className="tape mt-3 w-40" />
+        </Enter>
+        <Enter step={2} className="mt-5">
+          <p className="text-sm leading-relaxed text-bone/90">
+            Grab supplies. Slow him down. Get out.
+          </p>
+        </Enter>
 
-        <form className="mt-5 space-y-3" onSubmit={handleSubmit}>
-          <label className="block">
-            <span className="text-[10px] uppercase tracking-[0.22em] text-white/45">
-              Runner name
-            </span>
+        <Enter step={3} className="mt-9">
+          <label htmlFor="runner-name" className="label text-dust">
+            Your name
+          </label>
+          <div className="mt-2.5 flex gap-2">
             <input
+              id="runner-name"
               autoFocus
+              autoComplete="off"
               value={name}
               onChange={(event) => {
                 setName(event.target.value)
                 setError(null)
               }}
               maxLength={20}
-              placeholder="e.g. Token Bandit"
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/50 px-4 py-3 text-base text-white outline-none ring-red-400/40 placeholder:text-white/30 focus:border-red-400/50 focus:ring-2"
+              placeholder="Token Bandit"
+              className="figure h-12 min-w-0 flex-1 border-b-2 border-bone/50 bg-ink/55 px-3 text-2xl text-bone outline-none placeholder:text-bone/30 focus:border-amber"
             />
-          </label>
-
-          {error ? (
-            <p className="text-sm text-red-300">{error}</p>
-          ) : null}
-
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-red-500 px-4 py-3 text-sm font-bold uppercase tracking-[0.18em] text-white shadow-[0_0_24px_rgba(255,71,87,0.35)] transition active:scale-[0.99]"
-          >
-            Join city
-          </button>
-        </form>
-      </div>
+            <button
+              type="submit"
+              className="figure h-12 bg-amber px-6 text-xl text-ink [text-shadow:none] transition-transform active:scale-95"
+            >
+              Drop in
+            </button>
+          </div>
+          <p className={`label mt-3 leading-relaxed ${error ? 'text-danger' : 'text-dust'}`}>
+            {error ?? 'Other players see it over your head.'}
+          </p>
+        </Enter>
+      </form>
     </div>
   )
 }

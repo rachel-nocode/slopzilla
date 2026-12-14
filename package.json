@@ -15,6 +15,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/big-shoulders-display": "^5.3.1",
+    "@fontsource-variable/martian-mono": "^5.3.1",
     "partykit": "^0.0.115",
     "partysocket": "^1.1.16",
     "react": "^19.2.4",

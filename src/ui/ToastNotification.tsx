@@ -1,10 +1,27 @@
 import { useEffect } from 'react'
+import { useIsTouchDevice } from '../hooks/useIsTouchDevice'
 import { CONFIG } from '../sim/config'
+import { isLivePhase } from '../sim/types'
 import { useGameStore } from '../store'
+import type { Toast } from '../types'
+import { FILL, type Tone } from './hud/tones'
 
+/** How many lines of the feed fit on a phone. */
+const TOUCH_LINES = 2
+
+const TONES: Record<Toast['type'], Tone> = {
+  info: 'bone',
+  warning: 'amber',
+  success: 'evac',
+  chaos: 'slop',
+}
+
+/** A running list of what just happened, in plain lines down the left edge. */
 export default function ToastNotification() {
+  const isTouch = useIsTouchDevice()
   const toasts = useGameStore((s) => s.toasts)
   const removeToast = useGameStore((s) => s.removeToast)
+  const live = useGameStore((s) => s.frame != null && isLivePhase(s.frame.phase))
 
   useEffect(() => {
     const timers = toasts.map((toast) =>
@@ -15,22 +32,27 @@ export default function ToastNotification() {
 
   if (toasts.length === 0) return null
 
-  const typeStyles = {
-    info: 'border-blue-400/50 bg-blue-900/40',
-    warning: 'border-yellow-400/50 bg-yellow-900/40',
-    success: 'border-neon-green/50 bg-green-900/40',
-    chaos: 'border-neon-magenta/50 bg-purple-900/40',
-  }
+  // In a round the feed sits top left, under the phone's vitals if there are
+  // any. On the full screens it drops to a bottom corner, out of their way.
+  const place = !live
+    ? 'bottom-5 right-6'
+    : isTouch
+      ? 'left-[max(0.75rem,env(safe-area-inset-left))] top-[5.5rem] portrait:top-[15.5rem]'
+      : 'left-6 top-5'
+  // A phone has room for fewer lines, and narrower ones.
+  const shown = isTouch ? toasts.slice(-TOUCH_LINES) : toasts
 
   return (
-    <div className="pointer-events-none fixed left-3 top-3 z-[60] flex max-w-xs flex-col gap-2">
-      {toasts.map((toast) => (
-        <div
-          key={toast.id}
-          className={`toast-enter rounded-xl border px-3 py-2.5 text-xs leading-snug text-gray-100 backdrop-blur-md ${typeStyles[toast.type]}`}
-        >
+    <div
+      className={`hud pointer-events-none fixed z-[60] flex flex-col gap-1.5 ${
+        isTouch ? 'max-w-[14rem]' : 'max-w-[17rem]'
+      } ${place}`}
+    >
+      {shown.map((toast) => (
+        <p key={toast.id} className="flex animate-enter items-start gap-2 text-[0.68rem] leading-snug">
+          <span className={`mt-0.5 h-3 w-1 shrink-0 ${FILL[TONES[toast.type]]}`} />
           {toast.message}
-        </div>
+        </p>
       ))}
     </div>
   )
