@@ -1,5 +1,6 @@
 import type * as Party from 'partykit/server'
-import { HEIST_CONFIG } from '../src/heist/config'
+import { CONFIG } from '../src/sim/config'
+import { json } from './http'
 
 type RoomMeta = {
   humanCount: number
@@ -16,7 +17,7 @@ async function fetchRoomMeta(
   stub: Party.Stub,
 ): Promise<RoomMeta | null> {
   try {
-    const response = await stub.fetch('https://partykit.internal/?meta=1')
+    const response = await stub.fetch('/?meta=1')
     if (!response.ok) return null
     return (await response.json()) as RoomMeta
   } catch {
@@ -24,24 +25,11 @@ async function fetchRoomMeta(
   }
 }
 
+/** The busiest room with a free seat, so people who join together play together. */
 function pickBestRoom(candidates: Array<{ roomId: string; meta: RoomMeta }>) {
-  const lobbyRooms = candidates.filter(
-    ({ meta }) => meta.acceptingPlayers && meta.phase === 'lobby' && meta.hasSpace,
-  )
-  if (lobbyRooms.length > 0) {
-    lobbyRooms.sort((left, right) => right.meta.humanCount - left.meta.humanCount)
-    return lobbyRooms[0]
-  }
-
-  const openRooms = candidates.filter(
-    ({ meta }) => meta.acceptingPlayers && meta.hasSpace,
-  )
-  if (openRooms.length > 0) {
-    openRooms.sort((left, right) => right.meta.humanCount - left.meta.humanCount)
-    return openRooms[0]
-  }
-
-  return null
+  const open = candidates.filter(({ meta }) => meta.acceptingPlayers && meta.hasSpace)
+  open.sort((left, right) => right.meta.humanCount - left.meta.humanCount)
+  return open[0] ?? null
 }
 
 export default class MatchmakerServer implements Party.Server {
@@ -54,10 +42,10 @@ export default class MatchmakerServer implements Party.Server {
   async onRequest(req: Party.Request) {
     const url = new URL(req.url)
     if (url.searchParams.get('assign') !== '1') {
-      return Response.json({
+      return json({
         ok: true,
         message: 'Slopzilla matchmaker — use ?assign=1',
-        maxPlayers: HEIST_CONFIG.MAX_PLAYERS,
+        maxPlayers: CONFIG.room.MAX_PLAYERS,
       })
     }
 
@@ -69,23 +57,25 @@ export default class MatchmakerServer implements Party.Server {
       const meta = await fetchRoomMeta(heistParty.get(roomId))
       if (!meta) continue
       candidates.push({ roomId, meta })
+      // Rooms fill in order, so every room past the first empty one is empty too.
+      if (meta.humanCount === 0) break
     }
 
     const best = pickBestRoom(candidates)
     if (best) {
-      return Response.json({
+      return json({
         roomId: best.roomId,
         humanCount: best.meta.humanCount,
-        maxPlayers: HEIST_CONFIG.MAX_PLAYERS,
+        maxPlayers: CONFIG.room.MAX_PLAYERS,
         phase: best.meta.phase,
       })
     }
 
     const fallbackRoomId = `${SHARD_PREFIX}${Date.now().toString(36)}`
-    return Response.json({
+    return json({
       roomId: fallbackRoomId,
       humanCount: 0,
-      maxPlayers: HEIST_CONFIG.MAX_PLAYERS,
+      maxPlayers: CONFIG.room.MAX_PLAYERS,
       phase: 'lobby',
       created: true,
     })

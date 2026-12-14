@@ -1,16 +1,14 @@
 import { useEffect } from 'react'
-import { HEIST_CONFIG } from '../heist/config'
-import { useIsTouchDevice } from '../hooks/useIsTouchDevice'
+import { CONFIG } from '../sim/config'
 import { useGameStore } from '../store'
 
 export default function ToastNotification() {
-  const isTouch = useIsTouchDevice()
   const toasts = useGameStore((s) => s.toasts)
   const removeToast = useGameStore((s) => s.removeToast)
 
   useEffect(() => {
     const timers = toasts.map((toast) =>
-      setTimeout(() => removeToast(toast.id), HEIST_CONFIG.TOAST_DURATION_MS),
+      setTimeout(() => removeToast(toast.id), CONFIG.ui.TOAST_DURATION_MS),
     )
     return () => timers.forEach(clearTimeout)
   }, [toasts, removeToast])
@@ -25,13 +23,7 @@ export default function ToastNotification() {
   }
 
   return (
-    <div
-      className={`fixed z-[60] flex flex-col gap-2 ${
-        isTouch
-          ? 'inset-x-3 top-[max(8.75rem,calc(env(safe-area-inset-top)+7.75rem))] max-w-none'
-          : 'bottom-10 right-4 max-w-sm'
-      }`}
-    >
+    <div className="pointer-events-none fixed left-3 top-3 z-[60] flex max-w-xs flex-col gap-2">
       {toasts.map((toast) => (
         <div
           key={toast.id}

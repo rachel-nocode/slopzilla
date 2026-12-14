@@ -1,50 +1,68 @@
 import PartySocket from 'partysocket'
 import { create } from 'zustand'
-import { HEIST_CONFIG } from '../heist/config'
 import { assignGameRoom } from '../multiplayer/matchmaking'
 import {
   PARTYKIT_ROOM_ID,
   type ClientMessage,
-  type HeistPhase,
-  type HeistPlayer,
-  type HeistSnapshot,
   type ServerMessage,
 } from '../multiplayer/contracts'
+import { CONFIG } from '../sim/config'
+import type { Crate, GameEvent, InputCmd, PlayerState, Snapshot } from '../sim/types'
 import type { Toast } from '../types'
 import { generateId } from '../utils/formatters'
 import { loadPlayerName } from '../utils/playerIdentity'
 
 type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error'
 
+/** A snapshot with the crate and rubble lists always filled in. */
+export interface GameFrame extends Snapshot {
+  crates: Crate[]
+  destroyed: number[]
+}
+
 interface GameStore {
   connectionStatus: ConnectionStatus
-  partyHost: string
   partyRoomId: string | null
   playerId: string
-  players: HeistPlayer[]
-  orbs: HeistSnapshot['orbs']
-  godzillas: HeistSnapshot['godzillas']
-  escapeZones: HeistSnapshot['escapeZones']
+  /** The latest state of the match, or null before the first one arrives. */
+  frame: GameFrame | null
   toasts: Toast[]
-  tick: number
-  phase: HeistPhase
-  phaseEndsAt: number | null
-  lobbyCountdownAt: number | null
-  tourRound: number
-  tourCities: string[]
-  activeCityId: string | null
-  winnerId: string | null
-  humanCount: number
+  /** Local times of the last hit landed and the last damage taken. */
+  hitAt: number
+  hitWasHead: boolean
+  hurtAt: number
+  /** True while the mouse is captured for looking around. */
+  pointerLocked: boolean
   error: string | null
   connectPlayer: () => void
   removeToast: (id: string) => void
-  moveTo: (lat: number, lng: number) => void
   setDisplayName: (name: string) => void
+  setPointerLocked: (locked: boolean) => void
 }
 
 const PLAYER_ID_STORAGE_KEY = 'heist.player-id'
 
 let socket: PartySocket | null = null
+let clockOffset = 0
+let hasClockOffset = false
+const frameListeners = new Set<(frame: GameFrame) => void>()
+
+/** The server's clock, estimated from snapshot timestamps. */
+export function serverNow() {
+  return Date.now() + clockOffset
+}
+
+/** Calls back with every snapshot as it arrives, outside of React. */
+export function subscribeFrames(listener: (frame: GameFrame) => void) {
+  frameListeners.add(listener)
+  return () => {
+    frameListeners.delete(listener)
+  }
+}
+
+export function sendInput(cmd: InputCmd) {
+  sendClientMessage({ type: 'input', ...cmd })
+}
 
 function loadPlayerId() {
   if (typeof window === 'undefined') {
@@ -68,7 +86,7 @@ function getPartyHost() {
 }
 
 function pushToast(toasts: Toast[], toast: Toast) {
-  return [...toasts.slice(-HEIST_CONFIG.MAX_TOASTS + 1), toast]
+  return [...toasts.slice(-CONFIG.ui.MAX_TOASTS + 1), toast]
 }
 
 function makeLocalToast(message: string, type: Toast['type']): Toast {
@@ -80,50 +98,59 @@ function makeLocalToast(message: string, type: Toast['type']): Toast {
   }
 }
 
-function applySnapshot(snapshot: HeistSnapshot) {
-  return {
-    players: snapshot.players,
-    orbs: snapshot.orbs,
-    godzillas: snapshot.godzillas,
-    escapeZones: snapshot.escapeZones,
-    tick: snapshot.tick,
-    phase: snapshot.phase,
-    phaseEndsAt: snapshot.phaseEndsAt,
-    lobbyCountdownAt: snapshot.lobbyCountdownAt,
-    tourRound: snapshot.tourRound,
-    tourCities: snapshot.tourCities,
-    activeCityId: snapshot.activeCityId,
-    winnerId: snapshot.winnerId,
-    humanCount: snapshot.humanCount,
-  }
+function sendClientMessage(message: ClientMessage) {
+  if (socket?.readyState !== WebSocket.OPEN) return
+  socket.send(JSON.stringify(message))
 }
 
-function sendClientMessage(message: ClientMessage) {
-  if (!socket) return
-  socket.send(JSON.stringify(message))
+function syncClock(serverTime: number) {
+  const sample = serverTime - Date.now()
+  clockOffset = hasClockOffset ? clockOffset * 0.9 + sample * 0.1 : sample
+  hasClockOffset = true
+}
+
+function nameOf(players: PlayerState[], id: string) {
+  return players.find((player) => player.id === id)?.name ?? 'Someone'
+}
+
+/** Turns the events worth reading about into toast messages. */
+function describeEvent(event: GameEvent, frame: GameFrame, selfId: string): Toast | null {
+  switch (event.type) {
+    case 'announce':
+      return makeLocalToast(event.text, event.tone)
+    case 'knockout': {
+      const victim = event.id === selfId ? 'You' : nameOf(frame.players, event.id)
+      const by =
+        event.by === 'slopzilla'
+          ? 'Slopzilla'
+          : event.by === selfId
+            ? 'you'
+            : nameOf(frame.players, event.by)
+      const spilled = event.dropped > 0 ? ` and dropped ${event.dropped}` : ''
+      const verb = event.id === selfId ? 'were' : 'was'
+      return makeLocalToast(`${victim} ${verb} knocked out by ${by}${spilled}.`, 'warning')
+    }
+    case 'escape': {
+      const who = event.id === selfId ? 'You' : nameOf(frame.players, event.id)
+      return makeLocalToast(`${who} escaped with ${event.amount}.`, 'success')
+    }
+    default:
+      return null
+  }
 }
 
 const initialPlayerId = loadPlayerId()
 
 export const useGameStore = create<GameStore>((set, get) => ({
   connectionStatus: 'idle',
-  partyHost: getPartyHost(),
   partyRoomId: null,
   playerId: initialPlayerId,
-  players: [],
-  orbs: [],
-  godzillas: [],
-  escapeZones: [],
+  frame: null,
   toasts: [],
-  tick: 0,
-  phase: 'lobby',
-  phaseEndsAt: null,
-  lobbyCountdownAt: null,
-  tourRound: 0,
-  tourCities: [],
-  activeCityId: null,
-  winnerId: null,
-  humanCount: 0,
+  hitAt: 0,
+  hitWasHead: false,
+  hurtAt: 0,
+  pointerLocked: false,
   error: null,
 
   connectPlayer: async () => {
@@ -146,10 +173,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         partyRoomId: roomId,
         toasts: pushToast(
           get().toasts,
-          makeLocalToast(
-            'Matchmaker unavailable — joining a default city.',
-            'warning',
-          ),
+          makeLocalToast('Matchmaker unavailable — joining a default city.', 'warning'),
         ),
       })
     }
@@ -168,10 +192,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
     nextSocket.addEventListener('open', () => {
       if (socket !== nextSocket) return
       set({ connectionStatus: 'connected', error: null })
-      const savedName = loadPlayerName()
-      if (savedName.length >= 2) {
-        sendClientMessage({ type: 'set-display-name', name: savedName })
-      }
     })
 
     nextSocket.addEventListener('message', (event) => {
@@ -181,69 +201,66 @@ export const useGameStore = create<GameStore>((set, get) => ({
       try {
         payload = JSON.parse(event.data) as ServerMessage
       } catch {
-        set((current) => ({
-          toasts: pushToast(
-            current.toasts,
-            makeLocalToast('Could not read a server update.', 'warning'),
-          ),
-        }))
         return
       }
 
       if (payload.type === 'toast') {
-        set((current) => ({
-          toasts: pushToast(current.toasts, payload.toast),
-        }))
+        set((current) => ({ toasts: pushToast(current.toasts, payload.toast) }))
         return
       }
-
       if (payload.type === 'user-state') {
         set({ playerId: payload.userState.playerId })
         return
       }
 
-      set(() => ({
+      const { snapshot } = payload
+      syncClock(snapshot.t)
+      const previous = get().frame
+      const frame: GameFrame = {
+        ...snapshot,
+        crates: snapshot.crates ?? previous?.crates ?? [],
+        destroyed: snapshot.destroyed ?? previous?.destroyed ?? [],
+      }
+      for (const listener of frameListeners) listener(frame)
+
+      const selfId = get().playerId
+      const self = frame.players.find((player) => player.id === selfId)
+      const before = previous?.players.find((player) => player.id === selfId)
+      const landed = frame.events.find(
+        (item) =>
+          item.type === 'shot' && item.by === selfId && item.hit !== 'none' && item.hit !== 'world',
+      )
+      let toasts = get().toasts
+      for (const item of frame.events) {
+        const toast = describeEvent(item, frame, selfId)
+        if (toast) toasts = pushToast(toasts, toast)
+      }
+
+      set((current) => ({
         connectionStatus: 'connected',
         error: null,
-        ...applySnapshot(payload.snapshot),
+        frame,
+        toasts,
+        hitAt: landed ? Date.now() : current.hitAt,
+        hitWasHead: landed?.type === 'shot' ? landed.hit === 'head' : current.hitWasHead,
+        hurtAt: self && before && self.hp < before.hp ? Date.now() : current.hurtAt,
       }))
     })
 
     nextSocket.addEventListener('close', () => {
       if (socket !== nextSocket) return
-      set({
-        connectionStatus: 'connecting',
-        error: 'Reconnecting to public room…',
-      })
+      set({ connectionStatus: 'connecting', error: 'Reconnecting…' })
     })
 
     nextSocket.addEventListener('error', () => {
       if (socket !== nextSocket) return
-      set({
-        connectionStatus: 'error',
-        error: 'Could not reach the game room.',
-      })
+      set({ connectionStatus: 'error', error: 'Could not reach the game room.' })
     })
   },
 
   removeToast: (id) =>
     set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) })),
 
-  moveTo: (lat, lng) => sendClientMessage({ type: 'move', lat, lng }),
   setDisplayName: (name) => sendClientMessage({ type: 'set-display-name', name }),
+  setPointerLocked: (pointerLocked) => set({ pointerLocked }),
 }))
-
-export function useSelfPlayer() {
-  const playerId = useGameStore((state) => state.playerId)
-  const players = useGameStore((state) => state.players)
-  return players.find((player) => player.id === playerId) ?? null
-}
-
-export function useSecondsRemaining(
-  endsAt: number | null,
-  tick: number,
-): number | null {
-  if (!endsAt) return null
-  void tick
-  return Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
-}

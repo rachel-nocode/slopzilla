@@ -1,4 +1,4 @@
-import { HEIST_CONFIG } from '../heist/config'
+import { CONFIG } from '../sim/config'
 
 const ROOM_STORAGE_KEY = 'heist.room-id'
 const MATCHMAKER_ROOM_ID = 'lobby'
@@ -76,10 +76,10 @@ export async function assignGameRoom(host: string): Promise<RoomAssignment> {
 }
 
 export function formatRoomLabel(roomId: string | null) {
-  if (!roomId) return `${HEIST_CONFIG.MIN_PLAYERS}–${HEIST_CONFIG.MAX_PLAYERS} per city`
+  if (!roomId) return `${CONFIG.room.MIN_PLAYERS}–${CONFIG.room.MAX_PLAYERS} per city`
   if (roomId.startsWith('city-')) {
     const suffix = roomId.slice('city-'.length)
-    return `City ${suffix} · max ${HEIST_CONFIG.MAX_PLAYERS}`
+    return `City ${suffix} · max ${CONFIG.room.MAX_PLAYERS}`
   }
-  return `City run · max ${HEIST_CONFIG.MAX_PLAYERS}`
+  return `City run · max ${CONFIG.room.MAX_PLAYERS}`
 }

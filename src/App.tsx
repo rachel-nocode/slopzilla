@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGameStore } from './store'
-import GameMap from './map/GameMap'
-import HeistHud from './ui/HeistHud'
+import GameCanvas from './ui/GameCanvas'
+import Hud from './ui/Hud'
 import MobileControls from './ui/mobile/MobileControls'
 import NameGate from './ui/NameGate'
 import ToastNotification from './ui/ToastNotification'
@@ -31,8 +31,8 @@ export default function App() {
 
   return (
     <div className="mobile-game-shell relative h-full w-full overflow-hidden">
-      <GameMap />
-      <HeistHud />
+      <GameCanvas />
+      <Hud />
       <MobileControls />
       <ToastNotification />
 

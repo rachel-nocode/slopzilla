@@ -1,7 +1,5 @@
 const PLAYER_NAME_STORAGE_KEY = 'heist.player-name'
 
-export const SELF_PLAYER_COLOR = '#ff4757'
-
 export function loadPlayerName() {
   if (typeof window === 'undefined') return ''
   return window.localStorage.getItem(PLAYER_NAME_STORAGE_KEY)?.trim() ?? ''

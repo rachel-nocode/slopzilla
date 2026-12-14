@@ -78,7 +78,7 @@ export default function VirtualJoystick({ disabled = false }: VirtualJoystickPro
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
-      className={`relative touch-manipulation select-none rounded-full border-2 border-white/15 bg-black/25 shadow-[inset_0_0_24px_rgba(255,255,255,0.04)] backdrop-blur-sm ${
+      className={`relative touch-none select-none rounded-full border-2 border-white/15 bg-black/25 shadow-[inset_0_0_24px_rgba(255,255,255,0.04)] backdrop-blur-sm ${
         disabled ? 'opacity-35' : 'opacity-90'
       }`}
       style={{

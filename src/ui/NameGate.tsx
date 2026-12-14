@@ -31,9 +31,7 @@ export default function NameGate({ onComplete }: NameGateProps) {
           Who&apos;s running?
         </h2>
         <p className="mt-1 text-center text-sm text-white/65">
-          Pick a name before Slopzilla wakes up. You&apos;ll show up as{' '}
-          <span className="font-semibold text-red-400">red</span> with a big YOU
-          tag.
+          Pick a name before Slopzilla wakes up. Other players see it above your head.
         </p>
 
         <form className="mt-5 space-y-3" onSubmit={handleSubmit}>
