@@ -28,17 +28,16 @@ Multiplayer first-person browser game: grab supplies across **3 cities**, **shoo
 
 ```bash
 npm install
-cp .env.example .env
 npm run dev:party      # PartyKit on :1999
 npm run dev            # Vite on :5173
 npm test               # game-logic tests
 ```
 
-## Environment variables
+## Game server address
 
-| Variable | Purpose |
-|----------|---------|
-| `VITE_PARTYKIT_HOST` | PartyKit host, e.g. `slopzilla.witchaudio.partykit.dev` |
+The site finds its game server on its own. `npm run dev` uses the local PartyKit on port 1999. A built site uses `DEPLOYED_HOST` in `src/multiplayer/host.ts`.
+
+To point somewhere else, set `VITE_GAME_SERVER_HOST`. The old `VITE_PARTYKIT_HOST` setting is no longer read.
 
 ## Deploy
 
@@ -49,15 +48,13 @@ npx partykit login
 npm run deploy:party
 ```
 
-Note the host: `slopzilla.<your-account>.partykit.dev`
+It lands at `<name in partykit.json>.<your-account>.partykit.dev`. If you rename the project or deploy from another account, update `DEPLOYED_HOST` in `src/multiplayer/host.ts`. A test fails if the name stops matching.
+
+Vercel does not deploy the game server. **Run this again whenever `party/` or `src/sim/` changes.**
 
 ### 2. Vercel (frontend)
 
-Set the env var in the Vercel project, then redeploy:
-
-- `VITE_PARTYKIT_HOST=slopzilla.<your-account>.partykit.dev`
-
-Vite bakes env vars at build time — **redeploy after changing it**.
+Pushing to `main` deploys the site. No settings needed.
 
 ## Key files
 

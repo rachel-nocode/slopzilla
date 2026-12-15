@@ -1,5 +1,6 @@
 import PartySocket from 'partysocket'
 import { create } from 'zustand'
+import { gameServerHost } from '../multiplayer/host'
 import { assignGameRoom } from '../multiplayer/matchmaking'
 import {
   PARTYKIT_ROOM_ID,
@@ -90,16 +91,6 @@ function loadPlayerId() {
   return created
 }
 
-function getPartyHost() {
-  if (import.meta.env.VITE_PARTYKIT_HOST) {
-    return import.meta.env.VITE_PARTYKIT_HOST
-  }
-  if (typeof window !== 'undefined' && window.location.hostname) {
-    return `${window.location.hostname}:1999`
-  }
-  return '127.0.0.1:1999'
-}
-
 function pushToast(toasts: Toast[], toast: Toast) {
   return [...toasts.slice(-CONFIG.ui.MAX_TOASTS + 1), toast]
 }
@@ -177,7 +168,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     set({ connectionStatus: 'connecting', error: null })
 
-    const host = getPartyHost()
+    const host = gameServerHost()
     let roomId = PARTYKIT_ROOM_ID
 
     try {
@@ -277,6 +268,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     nextSocket.addEventListener('error', () => {
       if (socket !== nextSocket) return
+      console.warn(`Could not reach the game server at ${host}.`)
       set({ connectionStatus: 'error', error: 'Could not reach the game room.' })
     })
   },
