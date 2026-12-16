@@ -1,23 +1,16 @@
-import type * as Party from 'partykit/server'
+import { Server } from 'partyserver'
 import { CONFIG } from '../src/sim/config'
-import { json } from './http'
-
-type RoomMeta = {
-  humanCount: number
-  phase: string
-  maxPlayers: number
-  hasSpace: boolean
-  acceptingPlayers: boolean
-}
+import type { RoomAssignment, RoomMeta } from '../src/multiplayer/contracts'
+import type { CityRoom } from './city'
+import type { Env } from './env'
 
 const SHARD_PREFIX = 'city-'
 const MAX_SHARD_SCAN = 64
 
-async function fetchRoomMeta(
-  stub: Party.Stub,
-): Promise<RoomMeta | null> {
+async function fetchRoomMeta(room: DurableObjectStub<CityRoom>): Promise<RoomMeta | null> {
   try {
-    const response = await stub.fetch('/?meta=1')
+    // A room only reads the query, but a request to it needs a full address.
+    const response = await room.fetch('https://city-room/?meta=1')
     if (!response.ok) return null
     return (await response.json()) as RoomMeta
   } catch {
@@ -26,58 +19,48 @@ async function fetchRoomMeta(
 }
 
 /** The busiest room with a free seat, so people who join together play together. */
-function pickBestRoom(candidates: Array<{ roomId: string; meta: RoomMeta }>) {
-  const open = candidates.filter(({ meta }) => meta.acceptingPlayers && meta.hasSpace)
-  open.sort((left, right) => right.meta.humanCount - left.meta.humanCount)
+function pickBestRoom(candidates: RoomMeta[]) {
+  const open = candidates.filter((meta) => meta.acceptingPlayers && meta.hasSpace)
+  open.sort((left, right) => right.humanCount - left.humanCount)
   return open[0] ?? null
 }
 
-export default class MatchmakerServer implements Party.Server {
-  private room: Party.Room
-
-  constructor(room: Party.Room) {
-    this.room = room
-  }
-
-  async onRequest(req: Party.Request) {
-    const url = new URL(req.url)
+export class MatchmakerServer extends Server<Env> {
+  async onRequest(request: Request) {
+    const url = new URL(request.url)
     if (url.searchParams.get('assign') !== '1') {
-      return json({
+      return Response.json({
         ok: true,
         message: 'Slopzilla matchmaker — use ?assign=1',
         maxPlayers: CONFIG.room.MAX_PLAYERS,
       })
     }
 
-    const heistParty = this.room.context.parties.main
-    const candidates: Array<{ roomId: string; meta: RoomMeta }> = []
-
+    const candidates: RoomMeta[] = []
     for (let index = 0; index < MAX_SHARD_SCAN; index += 1) {
-      const roomId = `${SHARD_PREFIX}${index}`
-      const meta = await fetchRoomMeta(heistParty.get(roomId))
+      const meta = await fetchRoomMeta(this.env.Main.getByName(`${SHARD_PREFIX}${index}`))
       if (!meta) continue
-      candidates.push({ roomId, meta })
+      candidates.push(meta)
       // Rooms fill in order, so every room past the first empty one is empty too.
       if (meta.humanCount === 0) break
     }
 
     const best = pickBestRoom(candidates)
     if (best) {
-      return json({
+      return Response.json({
         roomId: best.roomId,
-        humanCount: best.meta.humanCount,
+        humanCount: best.humanCount,
         maxPlayers: CONFIG.room.MAX_PLAYERS,
-        phase: best.meta.phase,
-      })
+        phase: best.phase,
+      } satisfies RoomAssignment)
     }
 
-    const fallbackRoomId = `${SHARD_PREFIX}${Date.now().toString(36)}`
-    return json({
-      roomId: fallbackRoomId,
+    return Response.json({
+      roomId: `${SHARD_PREFIX}${Date.now().toString(36)}`,
       humanCount: 0,
       maxPlayers: CONFIG.room.MAX_PLAYERS,
       phase: 'lobby',
       created: true,
-    })
+    } satisfies RoomAssignment)
   }
 }

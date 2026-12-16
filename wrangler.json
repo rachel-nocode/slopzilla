@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "slopzilla",
+  "main": "party/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "Main", "class_name": "CityRoom" },
+      { "name": "Matchmaker", "class_name": "MatchmakerServer" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["CityRoom", "MatchmakerServer"] }
+  ],
+  "observability": { "enabled": true },
+  "dev": { "port": 1999 }
+}

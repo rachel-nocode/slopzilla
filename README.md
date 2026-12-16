@@ -28,29 +28,42 @@ Multiplayer first-person browser game: grab supplies across **3 cities**, **shoo
 
 ```bash
 npm install
-npm run dev:party      # PartyKit on :1999
+npm run dev:party      # game server on :1999
 npm run dev            # Vite on :5173
 npm test               # game-logic tests
 ```
 
 ## Game server address
 
-The site finds its game server on its own. `npm run dev` uses the local PartyKit on port 1999. A built site uses `DEPLOYED_HOST` in `src/multiplayer/host.ts`.
+The site finds its game server on its own. `npm run dev` uses the local game server on port 1999. A built site uses `DEPLOYED_HOST` in `src/multiplayer/host.ts`.
 
 To point somewhere else, set `VITE_GAME_SERVER_HOST`. The old `VITE_PARTYKIT_HOST` setting is no longer read.
 
 ## Deploy
 
-### 1. PartyKit (game server)
+### 1. Cloudflare (game server)
+
+The game server runs on Cloudflare Workers with [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver). Each city room is one Durable Object. The settings live in `wrangler.json`.
+
+One-time setup, all in the Cloudflare dashboard:
+
+1. Make a free Cloudflare account.
+2. Go to **Workers & Pages**, create an application, and import this GitHub repo.
+3. Keep the name `slopzilla`. It must match `name` in `wrangler.json`. Keep the deploy command `npx wrangler deploy`.
+4. Save and deploy.
+
+After that, every push to `main` redeploys the server on its own.
+
+It lands at `<name in wrangler.json>.<your-workers-subdomain>.workers.dev`. Put that address in `DEPLOYED_HOST` in `src/multiplayer/host.ts`. A test fails if the name stops matching.
+
+To deploy by hand instead:
 
 ```bash
-npx partykit login
+npx wrangler login
 npm run deploy:party
 ```
 
-It lands at `<name in partykit.json>.<your-account>.partykit.dev`. If you rename the project or deploy from another account, update `DEPLOYED_HOST` in `src/multiplayer/host.ts`. A test fails if the name stops matching.
-
-Vercel does not deploy the game server. **Run this again whenever `party/` or `src/sim/` changes.**
+The free plan allows 100,000 requests a day. Each player sends about 1.5 per second. Past the limit, rooms stop working until midnight UTC.
 
 ### 2. Vercel (frontend)
 
@@ -68,7 +81,8 @@ The game rules run on the server. The browser runs the same movement code so you
 | `src/sim/bots.ts` | Bot players |
 | `src/sim/world.ts` | Builds each city from a seed |
 | `src/sim/*.test.ts` | Tests for all of the above |
-| `party/index.ts` | Game server. Passes messages between players and the rules |
+| `party/index.ts` | Game server entry. Sends each request to its room |
+| `party/city.ts` | One city room. Passes messages between players and the rules |
 | `party/matchmaker.ts` | Sends new players to the busiest room with a free seat |
 | `src/store/index.ts` | Client state + PartySocket connection |
 | `src/client/GameView.ts` | The 3D view. Draws each frame and plays effects for what happened |

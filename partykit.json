@@ -1,9 +1,0 @@
-{
-  "$schema": "./node_modules/partykit/schema.json",
-  "name": "slopzilla",
-  "main": "party/index.ts",
-  "parties": {
-    "matchmaker": "party/matchmaker.ts"
-  },
-  "compatibilityDate": "2025-03-25"
-}

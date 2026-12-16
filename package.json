@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:party": "partykit dev",
+    "dev:party": "wrangler dev",
     "build": "tsc -b && vite build",
     "deploy:netlify": "npx netlify deploy --prod",
     "deploy:netlify:preview": "npx netlify deploy",
-    "deploy:party": "partykit deploy",
+    "deploy:party": "wrangler deploy",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run"
@@ -17,7 +17,7 @@
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
     "@fontsource-variable/martian-mono": "^5.3.1",
-    "partykit": "^0.0.115",
+    "partyserver": "^0.5.10",
     "partysocket": "^1.1.16",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
@@ -25,6 +25,7 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
     "@eslint/js": "^9.39.4",
     "@tailwindcss/vite": "4.0",
     "@types/node": "^24.12.0",
@@ -40,7 +41,8 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
     "vite": "6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
   },
   "optionalDependencies": {
     "@rollup/rollup-linux-x64-gnu": "^4.59.0"

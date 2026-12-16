@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { gameServerHost } from '../multiplayer/host'
 import { assignGameRoom } from '../multiplayer/matchmaking'
 import {
-  PARTYKIT_ROOM_ID,
+  DEFAULT_ROOM_ID,
   type ClientMessage,
   type ServerMessage,
 } from '../multiplayer/contracts'
@@ -169,7 +169,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ connectionStatus: 'connecting', error: null })
 
     const host = gameServerHost()
-    let roomId = PARTYKIT_ROOM_ID
+    let roomId = DEFAULT_ROOM_ID
 
     try {
       const assignment = await assignGameRoom(host)

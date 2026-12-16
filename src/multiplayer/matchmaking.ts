@@ -1,24 +1,8 @@
 import { CONFIG } from '../sim/config'
+import type { RoomAssignment, RoomMeta } from './contracts'
 
 const ROOM_STORAGE_KEY = 'heist.room-id'
 const MATCHMAKER_ROOM_ID = 'lobby'
-
-export type RoomAssignment = {
-  roomId: string
-  humanCount: number
-  maxPlayers: number
-  phase: string
-  created?: boolean
-}
-
-export type RoomMeta = {
-  humanCount: number
-  phase: string
-  maxPlayers: number
-  hasSpace: boolean
-  acceptingPlayers: boolean
-  roomId: string
-}
 
 function getPartyHttpBase(host: string) {
   const isLocal =
